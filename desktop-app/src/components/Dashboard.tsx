@@ -204,8 +204,8 @@ const Dashboard: React.FC = () => {
                     <button
                         onClick={() => setIsStoreOpen(!isStoreOpen)}
                         className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold transition-all duration-300 shadow-lg ${isStoreOpen
-                                ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
-                                : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
+                            ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
+                            : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
                             }`}
                     >
                         <div className={`w-3 h-3 rounded-full ${isStoreOpen ? 'bg-white' : 'bg-white animate-pulse'}`}></div>
@@ -222,6 +222,18 @@ const Dashboard: React.FC = () => {
                             Loja Aberta e Recebendo Pedidos
                         </div>
                     )}
+
+                    <div className="mt-6 pt-4 border-t border-gray-800/50 text-center opacity-60 hover:opacity-100 transition-opacity duration-300">
+                        <p className="text-[10px] text-gray-500 font-mono">
+                            Aplicativo desenvolvido por
+                        </p>
+                        <p className="text-xs text-primary font-bold mt-1 tracking-wide">
+                            Ronaldo Hoffman
+                        </p>
+                        <p className="text-[10px] text-gray-500 font-mono mt-0.5">
+                            (31) 92006-8814
+                        </p>
+                    </div>
                 </div>
             </aside>
 
