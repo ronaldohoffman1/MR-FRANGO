@@ -115,7 +115,7 @@ const Dashboard: React.FC = () => {
                     <span className="text-gray-500 text-xs tracking-widest uppercase mt-1">Painel Gerencial</span>
                 </div>
 
-                <nav className="flex-1 p-6 space-y-4">
+                <nav className="flex-1 p-6 space-y-4 overflow-y-auto custom-scrollbar">
                     <button
                         onClick={() => setActiveTab('pending')}
                         className={`w-full flex items-center gap-4 px-6 py-4 rounded-xl transition-all duration-300 group ${activeTab === 'pending'
@@ -223,7 +223,7 @@ const Dashboard: React.FC = () => {
                         </div>
                     )}
 
-                    <div className="mt-6 pt-4 border-t border-gray-800/50 text-center opacity-60 hover:opacity-100 transition-opacity duration-300">
+                    <div className="mt-2 pt-4 border-t border-gray-800/50 text-center opacity-60 hover:opacity-100 transition-opacity duration-300">
                         <p className="text-[10px] text-gray-500 font-mono">
                             Aplicativo desenvolvido por
                         </p>
