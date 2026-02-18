@@ -5,6 +5,7 @@ import { deliveryRates } from '../utils/deliveryData';
 const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
     const [formData, setFormData] = useState({
         name: '',
+        phone: '',
         cep: '',
         neighborhood: '',
         street: '',
@@ -119,6 +120,14 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
         return v;
     };
 
+    const formatPhone = (value) => {
+        const v = value.replace(/\D/g, '').slice(0, 11);
+        if (v.length > 10) return `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+        if (v.length > 6) return `(${v.slice(0, 2)}) ${v.slice(2, 6)}-${v.slice(6)}`;
+        if (v.length > 2) return `(${v.slice(0, 2)}) ${v.slice(2)}`;
+        return v;
+    };
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         let formattedValue = value;
@@ -127,6 +136,7 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
         if (name === 'cardExpiry') formattedValue = formatExpiry(value);
         if (name === 'cardCvv') formattedValue = value.replace(/\D/g, '').slice(0, 4);
         if (name === 'cep') formattedValue = formatCep(value);
+        if (name === 'phone') formattedValue = formatPhone(value);
 
         setFormData(prev => ({ ...prev, [name]: formattedValue }));
 
@@ -147,6 +157,7 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
         const msg = 'Preencha este campo.';
 
         if (!formData.name) newErrors.name = msg;
+        if (!formData.phone || formData.phone.length < 14) newErrors.phone = 'Telefone inválido';
         if (!formData.neighborhood) newErrors.neighborhood = msg;
         if (!isPickup) {
             if (!formData.cep) newErrors.cep = msg;
@@ -176,7 +187,7 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
         const orderData = {
             id: `ORD-${Math.floor(Math.random() * 100000)}`,
             customerName: formData.name,
-            phone: "Não informado", // Adicionar campo de telefone se necessário
+            phone: formData.phone,
             address: isPickup
                 ? "Retirada no Balcão"
                 : `${formData.street}, ${formData.number} - ${formData.neighborhood}${formData.complement ? ` (${formData.complement})` : ''}`,
@@ -316,6 +327,22 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
                                         <span style={styles.errorText}>
                                             <AlertCircle size={14} />
                                             {errors.name}
+                                        </span>
+                                    )}
+                                </div>
+                                <div style={styles.inputGroup}>
+                                    <input
+                                        name="phone"
+                                        value={formData.phone}
+                                        onChange={handleChange}
+                                        placeholder="Seu WhatsApp / Telefone *"
+                                        style={{ ...styles.input, borderColor: errors.phone ? '#ff4444' : 'var(--glass-border)' }}
+                                        required
+                                    />
+                                    {errors.phone && (
+                                        <span style={styles.errorText}>
+                                            <AlertCircle size={14} />
+                                            {errors.phone}
                                         </span>
                                     )}
                                 </div>

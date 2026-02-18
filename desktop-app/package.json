@@ -35,8 +35,12 @@
     "build": {
         "appId": "com.mrfrango.desktop",
         "productName": "Mr Frango Desktop",
+        "files": [
+            "dist",
+            "dist-electron"
+        ],
         "directories": {
-            "output": "dist"
+            "output": "release"
         },
         "win": {
             "icon": "build/icon.ico",

@@ -1,11 +1,73 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { Bell, ShoppingBag, CheckCircle, User, DollarSign, Clock, MapPin, CreditCard, Award, TrendingUp, Bike, FileText } from 'lucide-react';
+import { playStoreToggle } from '../utils/sound';
+import CustomerRegistrationModal, { CustomerData } from './CustomerRegistrationModal';
 
 const Dashboard: React.FC = () => {
     const { orders, updateOrderStatus } = useSocket();
     const [activeTab, setActiveTab] = useState<'pending' | 'history' | 'customers' | 'delivery' | 'analytics' | 'menu'>('pending');
     const [isStoreOpen, setIsStoreOpen] = useState(false);
+
+    // Customer Modal State
+    const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+    const [currentCustomerData, setCurrentCustomerData] = useState<CustomerData | undefined>(undefined);
+    const [verifiedCustomers, setVerifiedCustomers] = useState<string[]>([]); // Store verified names
+    const [manualCustomers, setManualCustomers] = useState<CustomerData[]>([]); // Store manually created customers
+
+    const handleOpenCustomerModal = (customerName?: string, phone?: string, address?: string) => {
+        if (customerName) {
+            let parsedStreet = address || '';
+            let parsedNumber = '';
+            let parsedNeighborhood = '';
+
+            // Tentativa de parsear endereço formato: "Rua X, 123 - Bairro Y"
+            if (address && address.includes(',')) {
+                const parts = address.split(',');
+                parsedStreet = parts[0].trim();
+
+                const rest = parts.slice(1).join(',');
+                if (rest.includes('-')) {
+                    const numberParts = rest.split('-');
+                    parsedNumber = numberParts[0].trim();
+                    parsedNeighborhood = numberParts.slice(1).join('-').trim();
+                } else {
+                    parsedNumber = rest.trim();
+                }
+            } else if (address && address.includes('-')) {
+                // Fallback para formato "Rua X - 123" ou similar
+                const parts = address.split('-');
+                parsedStreet = parts[0].trim();
+                parsedNeighborhood = parts[1].trim();
+            }
+
+            // Edit/Register existing from list
+            setCurrentCustomerData({
+                name: customerName,
+                phone: phone || '',
+                cep: '',
+                neighborhood: parsedNeighborhood,
+                street: parsedStreet,
+                number: parsedNumber,
+                complement: ''
+            });
+        } else {
+            // New empty customer
+            setCurrentCustomerData(undefined);
+        }
+        setIsCustomerModalOpen(true);
+    };
+
+    const handleSaveCustomer = (data: CustomerData) => {
+        console.log("Customer Saved:", data);
+        setVerifiedCustomers(prev => [...prev, data.name]);
+        // Add to manual list if not already there (simple check by name)
+        setManualCustomers(prev => {
+            if (prev.find(c => c.name === data.name)) return prev;
+            return [...prev, data];
+        });
+        setIsCustomerModalOpen(false);
+    };
 
     const activeOrders = orders.filter(o => ['pending', 'preparing', 'delivery'].includes(o.status));
 
@@ -107,7 +169,7 @@ const Dashboard: React.FC = () => {
             <aside className="w-72 bg-card-bg border-r border-gray-800 flex flex-col shadow-2xl z-10">
                 <div className="p-8 flex flex-col items-center border-b border-gray-800 bg-gradient-to-b from-dark to-card-bg">
                     <img
-                        src="/favicon.png"
+                        src="./favicon.png"
                         alt="Mr. Frango Logo"
                         className="w-40 h-40 object-contain mb-4 drop-shadow-2xl hover:scale-105 transition-transform duration-300"
                     />
@@ -202,7 +264,10 @@ const Dashboard: React.FC = () => {
 
                 <div className="p-6 bg-gray-900/50">
                     <button
-                        onClick={() => setIsStoreOpen(!isStoreOpen)}
+                        onClick={() => {
+                            setIsStoreOpen(!isStoreOpen);
+                            playStoreToggle();
+                        }}
                         className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold transition-all duration-300 shadow-lg ${isStoreOpen
                             ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
                             : 'bg-green-500 hover:bg-green-600 text-white shadow-green-500/30'
@@ -483,7 +548,10 @@ const Dashboard: React.FC = () => {
                                 </h2>
                                 <p className="text-gray-400 mt-2 font-light">Base de clientes cadastrados</p>
                             </div>
-                            <button className="bg-primary text-white font-bold px-4 py-2 rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm">
+                            <button
+                                onClick={() => handleOpenCustomerModal()}
+                                className="bg-primary text-white font-bold px-4 py-2 rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm"
+                            >
                                 <User size={16} /> Novo Cliente
                             </button>
                         </header>
@@ -503,64 +571,107 @@ const Dashboard: React.FC = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-800">
-                                        {Object.values(orders.reduce((acc, order) => {
-                                            if (!acc[order.customerName]) {
-                                                acc[order.customerName] = {
-                                                    id: order.id, // Using first order ID as mock customer ID
-                                                    name: order.customerName,
-                                                    phone: order.phone || 'N/A',
-                                                    address: order.address,
-                                                    totalOrders: 0,
-                                                    totalSpent: 0,
-                                                    lastOrderDate: order.createdAt,
-                                                    isRecurring: order.isRecurringCustomer
-                                                };
+                                        {(() => {
+                                            // Logic to merge customers from orders and manual entries
+                                            const customersMap = orders.reduce((acc, order) => {
+                                                if (!acc[order.customerName]) {
+                                                    acc[order.customerName] = {
+                                                        id: order.id,
+                                                        name: order.customerName,
+                                                        phone: order.phone || 'N/A',
+                                                        address: order.address,
+                                                        totalOrders: 0,
+                                                        totalSpent: 0,
+                                                        lastOrderDate: order.createdAt,
+                                                        isRecurring: order.isRecurringCustomer
+                                                    };
+                                                }
+                                                acc[order.customerName].totalOrders += 1;
+                                                acc[order.customerName].totalSpent += order.total;
+                                                if (new Date(order.createdAt) > new Date(acc[order.customerName].lastOrderDate)) {
+                                                    acc[order.customerName].lastOrderDate = order.createdAt;
+                                                }
+                                                return acc;
+                                            }, {} as Record<string, any>);
+
+                                            // Add manual customers ensuring no duplicates
+                                            manualCustomers.forEach(mc => {
+                                                if (!customersMap[mc.name]) {
+                                                    customersMap[mc.name] = {
+                                                        id: mc.id || `manual-${Date.now()}-${Math.random()}`,
+                                                        name: mc.name,
+                                                        phone: mc.phone,
+                                                        address: `${mc.street}, ${mc.number} - ${mc.neighborhood}`,
+                                                        totalOrders: 0,
+                                                        totalSpent: 0,
+                                                        lastOrderDate: new Date().toISOString(),
+                                                        isRecurring: false
+                                                    };
+                                                }
+                                            });
+
+                                            const allCustomers = Object.values(customersMap);
+
+                                            if (allCustomers.length === 0) {
+                                                return (
+                                                    <tr>
+                                                        <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
+                                                            Nenhum cliente registrado ainda.
+                                                        </td>
+                                                    </tr>
+                                                );
                                             }
-                                            acc[order.customerName].totalOrders += 1;
-                                            acc[order.customerName].totalSpent += order.total;
-                                            if (new Date(order.createdAt) > new Date(acc[order.customerName].lastOrderDate)) {
-                                                acc[order.customerName].lastOrderDate = order.createdAt;
-                                            }
-                                            return acc;
-                                        }, {} as Record<string, any>)).map((customer: any, idx) => (
-                                            <tr key={idx} className="hover:bg-gray-800/50 transition-colors group">
-                                                <td className="px-6 py-4 font-medium text-white flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-primary font-bold text-xs border border-gray-700">
-                                                        {customer.name.charAt(0)}
-                                                    </div>
-                                                    {customer.name}
-                                                </td>
-                                                <td className="px-6 py-4 font-mono text-xs">{customer.phone}</td>
-                                                <td className="px-6 py-4 max-w-xs truncate" title={customer.address}>{customer.address}</td>
-                                                <td className="px-6 py-4 text-center">
-                                                    <span className="bg-gray-800 text-white px-2 py-0.5 rounded text-xs font-bold">{customer.totalOrders}</span>
-                                                </td>
-                                                <td className="px-6 py-4 text-right font-mono text-white">R$ {customer.totalSpent.toFixed(2)}</td>
-                                                <td className="px-6 py-4 text-center">
-                                                    {customer.isRecurring || customer.totalOrders > 1 ? (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20 uppercase tracking-wide">
-                                                            <CheckCircle size={10} /> Fiel
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 uppercase tracking-wide">
-                                                            Novo
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 text-right">
-                                                    <button className="text-gray-500 hover:text-white transition-colors">
-                                                        <User size={18} />
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {orders.length === 0 && (
-                                            <tr>
-                                                <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-                                                    Nenhum cliente registrado ainda.
-                                                </td>
-                                            </tr>
-                                        )}
+
+                                            return allCustomers.map((customer: any, idx) => (
+                                                <tr key={idx} className="hover:bg-gray-800/50 transition-colors group">
+                                                    <td className="px-6 py-4 font-medium text-white flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-primary font-bold text-xs border border-gray-700">
+                                                            {customer.name.charAt(0).toUpperCase()}
+                                                        </div>
+                                                        {customer.name}
+                                                    </td>
+                                                    <td className="px-6 py-4 font-mono text-xs">{customer.phone}</td>
+                                                    <td className="px-6 py-4 max-w-xs truncate" title={customer.address}>{customer.address}</td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <span className="bg-gray-800 text-white px-2 py-0.5 rounded text-xs font-bold">{customer.totalOrders}</span>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right font-mono text-white">R$ {customer.totalSpent.toFixed(2)}</td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        {customer.isRecurring || customer.totalOrders > 1 ? (
+                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20 uppercase tracking-wide">
+                                                                <CheckCircle size={10} /> Fiel
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 uppercase tracking-wide">
+                                                                Novo
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        {verifiedCustomers.includes(customer.name) ? (
+                                                            <button
+                                                                className="text-green-500 hover:text-green-400 transition-colors"
+                                                                title="Cliente Verificado"
+                                                            >
+                                                                <CheckCircle size={20} />
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                onClick={() => {
+                                                                    if (window.confirm(`Deseja cadastrar o cliente "${customer.name || 'Desconhecido'}"?`)) {
+                                                                        handleOpenCustomerModal(customer.name, customer.phone, customer.address);
+                                                                    }
+                                                                }}
+                                                                className="text-gray-500 hover:text-primary transition-colors"
+                                                                title="Cadastrar Cliente"
+                                                            >
+                                                                <User size={20} />
+                                                            </button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ));
+                                        })()}
                                     </tbody>
                                 </table>
                             </div>
@@ -652,16 +763,24 @@ const Dashboard: React.FC = () => {
                         <div className="bg-card-bg rounded-2xl p-4 border border-gray-800 shadow-xl flex justify-center">
                             {/* Placeholder for the user to replace with their actual image path if different */}
                             <img
-                                src="/cardapio.jpg"
+                                src="./cardapio.jpg"
                                 alt="Cardápio Digital Mr. Frango"
                                 className="w-full h-auto rounded-xl shadow-lg border border-gray-700"
                                 onError={(e) => {
-                                    e.currentTarget.src = "https://placehold.co/800x1200/1a1a1a/FFF?text=Adicione+a+imagem+cardapio.jpg+na+pasta+public";
+                                    e.currentTarget.src = "https://placehold.co/800x1200/1a1a1a/FFF?text=Erro+ao+carregar+imagem";
+                                    console.error("Erro ao carregar imagem do cardápio. Verifique se cardapio.jpg está na pasta public.");
                                 }}
                             />
                         </div>
                     </div>
                 )}
+                {/* Modal de Cadastro de Cliente */}
+                <CustomerRegistrationModal
+                    isOpen={isCustomerModalOpen}
+                    onClose={() => setIsCustomerModalOpen(false)}
+                    initialData={currentCustomerData}
+                    onSave={handleSaveCustomer}
+                />
             </main>
         </div>
     );

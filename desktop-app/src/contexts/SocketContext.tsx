@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import io, { Socket } from 'socket.io-client';
 import { Order } from '../types';
+import { playNotification } from '../utils/sound';
 
 interface SocketContextType {
     socket: Socket | null;
@@ -48,12 +49,11 @@ export const SocketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             // Disparar Notificação Nativa
             new Notification('Novo Pedido Recebido!', {
                 body: `Cliente: ${newOrder.customerName} - Total: R$ ${newOrder.total.toFixed(2)}`,
-                icon: '/vite.svg' // Caminho do ícone
+                icon: 'vite.svg' // Caminho do ícone
             });
 
             // Tocar som de alerta
-            const audio = new Audio('/src/assets/notification.mp3'); // Certifique-se de ter um arquivo de som
-            audio.play().catch(e => console.error("Erro ao tocar som:", e));
+            playNotification();
         });
 
         // Ouvir atualização de lista completa (opcional, útil ao reconectar)

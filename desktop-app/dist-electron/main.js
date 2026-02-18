@@ -1,30 +1,53 @@
-import { app as n, BrowserWindow as i } from "electron";
-import o from "node:path";
-import { fileURLToPath as a } from "node:url";
-const d = a(import.meta.url), t = o.dirname(d);
-process.env.DIST = o.join(t, "../dist");
-process.env.VITE_PUBLIC = n.isPackaged ? process.env.DIST : o.join(t, "../public");
-let e;
-const s = process.env.VITE_DEV_SERVER_URL;
-function r() {
-  e = new i({
+import { app, BrowserWindow } from "electron";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required-ui-activation");
+const __filename$1 = fileURLToPath(import.meta.url);
+const __dirname$1 = path.dirname(__filename$1);
+process.env.DIST = path.join(__dirname$1, "../dist");
+process.env.VITE_PUBLIC = app.isPackaged ? process.env.DIST : path.join(__dirname$1, "../public");
+let win;
+const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
+function createWindow() {
+  win = new BrowserWindow({
     width: 1200,
     height: 800,
-    icon: o.join(process.env.VITE_PUBLIC || "", "favicon.png"),
+    icon: path.join(process.env.VITE_PUBLIC || "", "favicon.png"),
     webPreferences: {
-      preload: o.join(t, "preload.js"),
-      nodeIntegration: !1,
-      contextIsolation: !0
+      preload: path.join(__dirname$1, "preload.mjs"),
+      nodeIntegration: true,
+      // Enable if needed, but risky. Keeping false usually better if preload works.
+      contextIsolation: true,
+      webSecurity: false
+      // Disable webSecurity temporarily to allow local resource loading if strict blocking is the issue
     }
-  }), e.webContents.on("did-finish-load", () => {
-    e == null || e.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
-  }), e.webContents.openDevTools(), s ? e.loadURL(s) : e.loadFile(o.join(process.env.DIST || "", "index.html"));
+  });
+  win.webContents.on("did-finish-load", () => {
+    win == null ? void 0 : win.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
+  });
+  win.webContents.openDevTools();
+  win.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
+    console.error("Failed to load:", errorCode, errorDescription);
+    win == null ? void 0 : win.webContents.executeJavaScript(`
+            document.body.innerHTML = '<div style="color:red; padding:20px;"><h1>Failed to load app</h1><p>Error: ${errorDescription} (${errorCode})</p><p>Path: ${path.join(process.env.DIST || path.join(app.getAppPath(), "dist"), "index.html").replace(/\\/g, "\\\\")}</p></div>';
+        `);
+  });
+  if (VITE_DEV_SERVER_URL) {
+    win.loadURL(VITE_DEV_SERVER_URL);
+  } else {
+    const indexPath = path.join(process.env.DIST || path.join(app.getAppPath(), "dist"), "index.html");
+    win.loadFile(indexPath);
+  }
 }
-n.on("window-all-closed", () => {
-  process.platform !== "darwin" && n.quit();
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
 });
-n.on("activate", () => {
-  i.getAllWindows().length === 0 && r();
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
 });
-n.setAppUserModelId("com.mrfrango.desktop");
-n.whenReady().then(r);
+app.setAppUserModelId("com.mrfrango.desktop");
+app.whenReady().then(createWindow);
