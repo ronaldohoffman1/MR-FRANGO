@@ -1,0 +1,152 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;600;700&family=Outfit:wght@300;400;600;700&display=swap');
+
+/* Original Landing Page Theme (Root) */
+:root {
+  --primary: #FF4D00;
+  --primary-hover: #E64500;
+  --secondary: #FFB800;
+  --bg-dark: #0F0F0F;
+  --bg-card: #1A1A1A;
+  --text-main: #FFFFFF;
+  --text-muted: #A0A0A0;
+  --accent: #22C55E;
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Outfit', sans-serif;
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Rustic Theme Scope */
+.rustic-theme {
+  --primary: #FFD700;
+  --primary-hover: #FFC000;
+  --secondary: #FF4D00;
+  --bg-dark: #1a0f0a;
+  --bg-card: rgba(0, 0, 0, 0.75);
+  --text-main: #FFFFFF;
+  --text-muted: #E0E0E0;
+  --accent: #FFD700;
+  --glass: rgba(0, 0, 0, 0.6);
+  --glass-border: rgba(255, 215, 0, 0.3);
+  --chicken-bg: url('https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?q=80&w=2070&auto=format&fit=crop');
+
+  min-height: 100vh;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.8)), var(--chicken-bg);
+  background-size: cover;
+  background-attachment: fixed;
+  background-position: center;
+  font-family: 'Montserrat', sans-serif;
+}
+
+.rustic-theme h1,
+.rustic-theme h2,
+.rustic-theme h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 1.5px;
+}
+
+.rustic-theme button {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 1px;
+}
+
+/* Common Styles */
+h1,
+h2,
+h3 {
+  font-weight: 700;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* Rustic Menu Container */
+.rustic-container {
+  border: 3px dashed var(--primary);
+  padding: 2.5rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(5px);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-out forwards;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.05);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-hover);
+}
+
+@media (max-width: 768px) {
+  .rustic-container {
+    padding: 1.5rem;
+    border-width: 2px;
+  }
+}
