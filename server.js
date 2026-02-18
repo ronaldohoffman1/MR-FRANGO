@@ -1,11 +1,22 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const httpServer = createServer(app);
+
+// Configuração do Socket.io
+const io = new Server(httpServer, {
+    cors: {
+        origin: "*", // Permite conexões de qualquer origem (necessário para o app desktop em dev/prod)
+        methods: ["GET", "POST"]
+    }
+});
 
 // Porta dinâmica do Railway ou fallback para 3000
 const PORT = process.env.PORT || 3000;
@@ -13,13 +24,57 @@ const PORT = process.env.PORT || 3000;
 // Middleware para servir os arquivos estáticos da pasta 'dist'
 app.use(express.static(path.join(__dirname, 'dist')));
 
-// Rota para o React Router (SPA)
+// Rota de teste para simular um novo pedido (útil para desenvolvimento)
+app.get('/testar-pedido', (req, res) => {
+    const pedidoDeTeste = {
+        id: "ORD-" + Math.floor(Math.random() * 10000),
+        customerName: "Cliente Teste " + Math.floor(Math.random() * 100),
+        address: "Rua Exemplo, 123 - Bairro Centro",
+        items: [
+            { name: "Frango Assado Completo", quantity: 1, price: 45.00 },
+            { name: "Coca-Cola 2L", quantity: 1, price: 12.00 }
+        ],
+        paymentMethod: "Pix",
+        paymentStatus: "Pago",
+        isRecurringCustomer: Math.random() > 0.5,
+        total: 57.00,
+        createdAt: new Date().toISOString(),
+        status: 'pending'
+    };
+
+    // Emite o evento 'novo-pedido' para todos os clientes conectados (incluindo o app desktop)
+    io.emit('novo-pedido', pedidoDeTeste);
+
+    res.json({
+        message: 'Pedido de teste enviado com sucesso!',
+        pedido: pedidoDeTeste
+    });
+});
+
+// Eventos do Socket.io
+io.on('connection', (socket) => {
+    console.log('Cliente conectado ao Socket.io:', socket.id);
+
+    socket.on('disconnect', () => {
+        console.log('Cliente desconectado:', socket.id);
+    });
+
+    // Listener para atualização de status vinda do Dashboard
+    socket.on('atualizar-status', (data) => {
+        console.log('Atualização de status recebida:', data);
+        // Aqui você adicionaria a lógica para atualizar o banco de dados
+        // e notificar outros clientes se necessário
+        io.emit('status-atualizado', data);
+    });
+});
+
+// Rota para o React Router (SPA) - deve ser a última rota
 app.get(/.*/, (req, res) => {
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
 
-// Inicialização ouvindo em 0.0.0.0 para compatibilidade com Railway/Docker
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor rodando em http://0.0.0.0:${PORT}`);
+// Inicialização usando httpServer em vez de app.listen
+httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor Socket.io rodando em http://0.0.0.0:${PORT}`);
     console.log(`Ambiente: ${process.env.NODE_ENV || 'development'}`);
 });
