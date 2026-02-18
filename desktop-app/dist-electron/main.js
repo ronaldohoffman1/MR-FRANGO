@@ -1,41 +1,30 @@
-import { app, BrowserWindow } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-const __filename$1 = fileURLToPath(import.meta.url);
-const __dirname$1 = path.dirname(__filename$1);
-process.env.DIST = path.join(__dirname$1, "../dist");
-process.env.VITE_PUBLIC = app.isPackaged ? process.env.DIST : path.join(__dirname$1, "../public");
-let win;
-const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
-function createWindow() {
-  win = new BrowserWindow({
+import { app as n, BrowserWindow as s } from "electron";
+import o from "node:path";
+import { fileURLToPath as a } from "node:url";
+const d = a(import.meta.url), i = o.dirname(d);
+process.env.DIST = o.join(i, "../dist");
+process.env.VITE_PUBLIC = n.isPackaged ? process.env.DIST : o.join(i, "../public");
+let e;
+const t = process.env.VITE_DEV_SERVER_URL;
+function r() {
+  e = new s({
     width: 1200,
     height: 800,
-    icon: path.join(process.env.VITE_PUBLIC || "", "favicon.png"),
+    icon: o.join(process.env.VITE_PUBLIC || "", "favicon.png"),
     webPreferences: {
-      preload: path.join(__dirname$1, "preload.js"),
-      nodeIntegration: false,
-      contextIsolation: true
+      preload: o.join(i, "preload.js"),
+      nodeIntegration: !1,
+      contextIsolation: !0
     }
-  });
-  win.webContents.on("did-finish-load", () => {
-    win == null ? void 0 : win.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
-  });
-  if (VITE_DEV_SERVER_URL) {
-    win.loadURL(VITE_DEV_SERVER_URL);
-  } else {
-    win.loadFile(path.join(process.env.DIST || "", "index.html"));
-  }
+  }), e.webContents.on("did-finish-load", () => {
+    e == null || e.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
+  }), t ? e.loadURL(t) : e.loadFile(o.join(process.env.DIST || "", "index.html"));
 }
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+n.on("window-all-closed", () => {
+  process.platform !== "darwin" && n.quit();
 });
-app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) {
-    createWindow();
-  }
+n.on("activate", () => {
+  s.getAllWindows().length === 0 && r();
 });
-app.setAppUserModelId("com.mrfrango.desktop");
-app.whenReady().then(createWindow);
+n.setAppUserModelId("com.mrfrango.desktop");
+n.whenReady().then(r);

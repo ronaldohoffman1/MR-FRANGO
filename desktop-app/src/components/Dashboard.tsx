@@ -3,7 +3,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { Bell, ShoppingBag, CheckCircle, User, DollarSign, Clock, MapPin, CreditCard, Award, TrendingUp, Bike, FileText } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
-    const { orders, isConnected, updateOrderStatus } = useSocket();
+    const { orders, updateOrderStatus } = useSocket();
     const [activeTab, setActiveTab] = useState<'pending' | 'history' | 'customers' | 'delivery' | 'analytics' | 'menu'>('pending');
     const [isStoreOpen, setIsStoreOpen] = useState(false);
 

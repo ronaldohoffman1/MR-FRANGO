@@ -51,6 +51,30 @@ app.get('/testar-pedido', (req, res) => {
     });
 });
 
+// Middleware para decodificar JSON (necessário para o POST)
+app.use(express.json());
+
+// Rota para receber novos pedidos do Frontend
+app.post('/api/pedidos', (req, res) => {
+    const novoPedido = req.body;
+
+    // Garante alguns campos essenciais se não vierem
+    if (!novoPedido.id) novoPedido.id = "ORD-" + Date.now().toString().slice(-6);
+    if (!novoPedido.status) novoPedido.status = 'pending';
+    if (!novoPedido.createdAt) novoPedido.createdAt = new Date().toISOString();
+
+    console.log('Novo pedido recebido via API:', novoPedido);
+
+    // Emite para o Desktop App
+    io.emit('novo-pedido', novoPedido);
+
+    res.status(201).json({
+        success: true,
+        message: 'Pedido recebido com sucesso!',
+        orderId: novoPedido.id
+    });
+});
+
 // Eventos do Socket.io
 io.on('connection', (socket) => {
     console.log('Cliente conectado ao Socket.io:', socket.id);

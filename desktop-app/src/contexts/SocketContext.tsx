@@ -12,8 +12,7 @@ interface SocketContextType {
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
 
 // URL do backend (Local para testes ou Railway para produção)
-const SOCKET_URL = 'http://localhost:3000'; // Alterado para localhost para teste imediato
-// const SOCKET_URL = 'https://mrfrango-2026-production.up.railway.app';
+const SOCKET_URL = 'https://mr-frango-production-1285.up.railway.app';
 
 export const SocketProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [socket, setSocket] = useState<Socket | null>(null);

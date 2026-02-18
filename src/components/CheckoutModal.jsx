@@ -140,7 +140,7 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
         }
     };
 
-    const handleFinalize = (e) => {
+    const handleFinalize = async (e) => {
         if (e) e.preventDefault();
 
         const newErrors = {};
@@ -173,29 +173,50 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
             return;
         }
 
-        const message =
-            `*NOVO PEDIDO - MR FRANGO*\n\n` +
-            `*DADOS DO CLIENTE*\n` +
-            `👤 Nome: ${formData.name}\n` +
-            (isPickup ? `📍 TIPO: RETIRADA NO BALCÃO\n` : `📍 Endereço: ${formData.street}, ${formData.number}` + (formData.complement ? ` - ${formData.complement}` : '') + `\n`) +
-            `🏘️ Bairro: ${formData.neighborhood}\n` +
-            `📮 CEP: ${formData.cep || 'Não informado'}\n\n` +
-            `*ITENS DO PEDIDO*\n` +
-            cartItems.map(item => `- ${item.quantity}x ${item.name} ${item.selectedSize ? '(' + item.selectedSize.label + ')' : ''} ${item.extraSauce ? '+ Molho Extra' : ''}`).join('\n') +
-            `\n\n*VALORES*\n` +
-            `Subtotal: R$ ${totalItemsPrice.toFixed(2).replace('.', ',')}\n` +
-            `Entrega: ${deliveryFee === 0 ? 'Grátis' : 'R$ ' + deliveryFee.toFixed(2).replace('.', ',')}\n` +
-            `*TOTAL: R$ ${totalOrder.toFixed(2).replace('.', ',')}*\n\n` +
-            `*PAGAMENTO*\n` +
-            `💳 Forma: ${formData.paymentMethod}` +
-            (isCreditCard ? `\n💳 Cartão (Final ${formData.cardNumber.slice(-4)}) - Dados preenchidos no site` : '') +
-            (formData.paymentMethod === 'Pix' ? `\n✅ PIX Realizado no Site` : '') +
-            (formData.changeFor ? `\n💵 Troco para: R$ ${formData.changeFor}` : '');
+        const orderData = {
+            id: `ORD-${Math.floor(Math.random() * 100000)}`,
+            customerName: formData.name,
+            phone: "Não informado", // Adicionar campo de telefone se necessário
+            address: isPickup
+                ? "Retirada no Balcão"
+                : `${formData.street}, ${formData.number} - ${formData.neighborhood}${formData.complement ? ` (${formData.complement})` : ''}`,
+            neighborhood: formData.neighborhood,
+            cep: formData.cep,
+            items: cartItems.map(item => ({
+                name: item.name,
+                quantity: item.quantity,
+                price: item.price,
+                obs: item.selectedSize ? `Tamanho: ${item.selectedSize.label}` : (item.extraSauce ? 'Com Molho Extra' : '')
+            })),
+            total: totalOrder,
+            paymentMethod: formData.paymentMethod,
+            paymentStatus: (formData.paymentMethod === 'Pix' || formData.paymentMethod === 'Cartão de Crédito') ? 'Pago' : 'Pendente',
+            changeFor: formData.changeFor,
+            status: 'pending',
+            createdAt: new Date().toISOString()
+        };
 
-        const encoded = encodeURIComponent(message);
-        window.open(`https://wa.me/553125383638?text=${encoded}`, '_blank');
-        onClose();
-        setShowPixScreen(false);
+        try {
+            const response = await fetch('https://mr-frango-production-1285.up.railway.app/api/pedidos', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(orderData)
+            });
+
+            if (response.ok) {
+                alert("Pedido Recebido com Sucesso! Acompanhe o status.");
+                onClose();
+                setShowPixScreen(false);
+                // Aqui você pode adicionar lógica para limpar o carrinho se houver função disponível
+            } else {
+                alert("Erro ao enviar o pedido. Por favor, tente novamente.");
+            }
+        } catch (error) {
+            console.error("Erro ao enviar pedido:", error);
+            alert("Erro de conexão. Verifique sua internet.");
+        }
     };
 
     const formatTime = (seconds) => {
@@ -619,7 +640,7 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice }) => {
                             </div>
 
                             <button type="submit" style={styles.submitBtn}>
-                                <span>{formData.paymentMethod === 'Pix' ? 'Gerar QR Code PIX' : 'Finalizar no WhatsApp'}</span>
+                                <span>{formData.paymentMethod === 'Pix' ? 'Gerar QR Code PIX' : 'Finalizar Pedido'}</span>
                                 <Send size={20} />
                             </button>
                         </>
