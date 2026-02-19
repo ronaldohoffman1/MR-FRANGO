@@ -301,9 +301,24 @@ const Dashboard: React.FC = () => {
 
                 <div className="p-6 bg-gray-900/50">
                     <button
-                        onClick={() => {
-                            setIsStoreOpen(!isStoreOpen);
-                            playStoreToggle();
+                        onClick={async () => {
+                            const novoEstado = !isStoreOpen;
+                            try {
+                                playStoreToggle();
+
+                                // ATUALIZAÇÃO NO SERVIDOR (PARTE 2 DO PEDIDO)
+                                await fetch('https://mr-frango-production-1285.up.railway.app/api/status', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ isOpen: novoEstado })
+                                });
+
+                                setIsStoreOpen(novoEstado);
+                                console.log(`Loja ${novoEstado ? 'ABRIRU' : 'FECHOU'} no servidor.`);
+                            } catch (error) {
+                                console.error('Erro ao mudar status da loja:', error);
+                                alert('Erro de conexão ao mudar status da loja.');
+                            }
                         }}
                         className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold transition-all duration-300 shadow-lg ${isStoreOpen
                             ? 'bg-red-500 hover:bg-red-600 text-white shadow-red-500/30'
@@ -474,15 +489,18 @@ const Dashboard: React.FC = () => {
                                         {/* Card Footer / Actions */}
                                         <div className="px-4 py-3 bg-gray-900 border-t border-gray-800 space-y-2">
                                             {/* BOTÃO DETALHES (RESTAURADO) */}
+                                            {/* BOTÃO DETALHES (FORÇADO PARA APARECER) */}
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    console.log('Abrindo detalhes do pedido:', order.id);
+                                                onClick={(e) => {
+                                                    e.stopPropagation(); // Evita conflitos de clique
+                                                    console.log('CLIQUE NO BOTÃO DE DETALHES:', order.id);
                                                     setSelectedOrderForDetails(order);
                                                 }}
-                                                className="w-full bg-gray-800 text-gray-300 font-bold py-3 rounded-lg hover:bg-gray-700 hover:text-white transition-all duration-300 text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-gray-700 shadow-sm"
+                                                className="w-full bg-blue-600/20 text-blue-400 border border-blue-500/30 hover:bg-blue-600/30 font-bold py-3 rounded-lg transition-all duration-300 text-xs uppercase tracking-wide flex items-center justify-center gap-2 mb-2"
+                                                style={{ display: 'flex', visibility: 'visible', opacity: 1 }} // CSS Inline para garantir visibilidade
                                             >
-                                                Ver Detalhes do Pedido
+                                                <FileText size={16} /> Ver Detalhes do Pedido
                                             </button>
 
                                             {order.status === 'pending' && (

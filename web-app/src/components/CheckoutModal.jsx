@@ -56,51 +56,79 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
 
     if (!isOpen) return null;
 
+    const [isStoreOpenCheck, setIsStoreOpenCheck] = useState(true);
+
+    // VERIFICA STATUS DA LOJA AO ABRIR (PARTE 3 DO PEDIDO)
+    useEffect(() => {
+        if (isOpen) {
+            fetch('https://mr-frango-production-1285.up.railway.app/api/status')
+                .then(res => res.json())
+                .then(data => setIsStoreOpenCheck(data.isOpen))
+                .catch(err => console.error("Erro ao checar status da loja:", err));
+        }
+    }, [isOpen]);
+
     const totalOrder = totalItemsPrice + deliveryFee;
     const isPickup = formData.neighborhood === 'Retirada no Balcão';
     const isCreditCard = formData.paymentMethod === 'Cartão de Crédito';
 
     const handleCepBlur = async (e) => {
-        const cep = e.target.value.replace(/\D/g, '');
+        const rawCep = e.target.value.replace(/\D/g, '');
 
-        if (cep === '') return;
+        if (rawCep === '') return;
 
-        if (cep.length !== 8) {
+        if (rawCep.length !== 8) {
             alert('CEP inválido. O CEP deve ter 8 números.');
             return;
         }
 
         try {
-            const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+            // Feedback visual de carregamento (opcional, mas bom)
+            document.body.style.cursor = 'wait';
+
+            const response = await fetch(`https://viacep.com.br/ws/${rawCep}/json/`);
             const data = await response.json();
+
+            document.body.style.cursor = 'default';
 
             if (data.erro) {
                 alert('CEP não encontrado. Por favor, verifique os números.');
                 return;
             }
 
-            // Filtro Geográfico: Belo Horizonte, MG
-            if (data.localidade !== 'Belo Horizonte' || data.uf !== 'MG') {
-                alert('Desculpe, no momento realizamos entregas apenas em Belo Horizonte/MG.');
-                setFormData(prev => ({ ...prev, cep: '' }));
-                return;
-            }
-
-            const normalize = (str) => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            // Normalização para comparar bairros (remove acentos e lowercase)
+            const normalize = (str) => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
             const targetBairro = normalize(data.bairro || '');
 
+            // Tenta encontrar o bairro na lista de taxas de entrega
+            // Busca exata ou parcial para ser mais flexível
             const matchedNeighborhood = deliveryRates.find(r =>
                 normalize(r.neighborhood) === targetBairro
             );
 
-            setFormData(prev => ({
-                ...prev,
-                street: data.logradouro || prev.street,
-                neighborhood: matchedNeighborhood ? matchedNeighborhood.neighborhood : prev.neighborhood,
-            }));
+            // Atualiza o formulário
+            setFormData(prev => {
+                const updated = {
+                    ...prev,
+                    street: data.logradouro || prev.street,
+                    // Se achou o bairro na nossa lista, usa o nome oficial da lista.
+                    // Se não achou (ou o ViaCEP não retornou bairro), mantém o que o usuário digitar ou vazio.
+                    neighborhood: matchedNeighborhood ? matchedNeighborhood.neighborhood : (data.bairro || prev.neighborhood)
+                };
+                return updated;
+            });
+
+            // Lógica de Alerta de Área (Opcional, mas útil)
+            if (!matchedNeighborhood) {
+                // Se o bairro retornado não está na nossa lista, não bloqueamos, 
+                // mas o usuário terá que selecionar manualmente ou a taxa será 0.
+                console.log("Bairro não mapeado automaticamente:", data.bairro);
+            }
+
         } catch (error) {
+            document.body.style.cursor = 'default';
             console.error("Erro ao buscar CEP:", error);
-            alert("Erro ao validar o CEP. Verifique sua conexão.");
+            alert("Erro ao buscar informações do CEP. Verifique sua conexão.");
         }
     };
 
@@ -315,7 +343,24 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
                 </div>
 
                 <form onSubmit={handleFinalize} style={styles.content} noValidate>
-                    {showPixScreen ? (
+                    {/* AVISO DE LOJA FECHADA */}
+                    {!isStoreOpenCheck && (
+                        <div className="fade-in" style={{
+                            padding: '2rem',
+                            textAlign: 'center',
+                            background: 'rgba(255, 50, 50, 0.1)',
+                            borderRadius: '12px',
+                            border: '1px solid rgba(255, 50, 50, 0.3)',
+                            marginBottom: '1rem'
+                        }}>
+                            <Clock size={48} color="#ff4444" style={{ marginBottom: '1rem' }} />
+                            <h3 style={{ color: '#ff4444', fontSize: '1.5rem', marginBottom: '0.5rem' }}>Loja Fechada</h3>
+                            <p style={{ color: '#ccc' }}>Desculpe, não estamos aceitando pedidos no momento.</p>
+                            <p style={{ color: '#888', fontSize: '0.9rem', marginTop: '0.5rem' }}>Confira nosso horário de funcionamento.</p>
+                        </div>
+                    )}
+
+                    {isStoreOpenCheck && showPixScreen ? (
                         <div className="fade-in" style={styles.pixContainer}>
                             <div style={styles.pixHeader}>
                                 <div style={styles.timerBadge}>
@@ -374,7 +419,9 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
                                 Voltar / Alterar Pagamento
                             </button>
                         </div>
-                    ) : (
+                    ) : null}
+
+                    {isStoreOpenCheck && !showPixScreen && (
                         <>
                             <div style={styles.section}>
                                 <h3 style={styles.sectionTitle}>
