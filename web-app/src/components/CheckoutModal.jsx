@@ -194,12 +194,49 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
                 : `${formData.street}, ${formData.number} - ${formData.neighborhood}${formData.complement ? ` (${formData.complement})` : ''}`,
             neighborhood: formData.neighborhood,
             cep: formData.cep,
-            items: cartItems.map(item => ({
-                name: item.name,
-                quantity: item.quantity,
-                price: item.price,
-                obs: item.selectedSize ? `Tamanho: ${item.selectedSize.label}` : (item.extraSauce ? 'Com Molho Extra' : '')
-            })),
+            items: cartItems.map(item => {
+                // LÓGICA DE PREÇO CORRIGIDA
+                // Prioriza o preço do tamanho selecionado (ex: Balde G - 89.99)
+                // Se não houver tamanho, usa o preço base do item
+                let finalPrice = item.price;
+                if (item.selectedSize && typeof item.selectedSize.price === 'number') {
+                    finalPrice = item.selectedSize.price;
+                }
+
+                // CONSTRUÇÃO FIXA DOS OPCIONAIS
+                const options = [];
+
+                // 1. Tamanho
+                if (item.selectedSize) {
+                    options.push(`Tamanho: ${item.selectedSize.label}`);
+                }
+
+                // 2. Molho Grátis (Garante que entra no array)
+                if (item.freeSauce) {
+                    const sauceName = typeof item.freeSauce === 'string' ? item.freeSauce : item.freeSauce.name;
+                    options.push(`Molho Grátis: ${sauceName}`);
+                }
+
+                // 3. Molhos Adicionais
+                if (item.selectedSauces && Array.isArray(item.selectedSauces)) {
+                    item.selectedSauces.forEach(s => options.push(`Adicional: ${s.name}`));
+                }
+
+                return {
+                    name: item.name,
+                    quantity: item.quantity,
+                    price: finalPrice, // R$ 89.99 (exemplo)
+                    unitPrice: finalPrice,
+                    opcionais: options, // Array completo para o Dashboard
+                    obs: item.obs || '', // Mantém observação do usuário sem duplicar tamanho
+                    selectedSize: item.selectedSize,
+                    selectedSauces: item.selectedSauces,
+                    freeSauce: item.freeSauce
+                };
+            }),
+            subtotal: totalItemsPrice,
+            taxaEntrega: deliveryFee, // Campo OBRIGATÓRIO para o Desktop
+            deliveryFee: deliveryFee, // Redundância para garantir
             total: totalOrder,
             paymentMethod: formData.paymentMethod,
             paymentStatus: (formData.paymentMethod === 'Pix' || formData.paymentMethod === 'Cartão de Crédito') ? 'Pago' : 'Pendente',

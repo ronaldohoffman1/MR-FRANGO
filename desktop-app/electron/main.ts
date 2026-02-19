@@ -38,9 +38,9 @@ function createWindow() {
         icon: path.join(process.env.VITE_PUBLIC || '', 'favicon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.mjs'),
-            nodeIntegration: true, // Enable if needed, but risky. Keeping false usually better if preload works.
+            nodeIntegration: false,
             contextIsolation: true,
-            webSecurity: false // Disable webSecurity temporarily to allow local resource loading if strict blocking is the issue
+            webSecurity: true
         },
     })
 

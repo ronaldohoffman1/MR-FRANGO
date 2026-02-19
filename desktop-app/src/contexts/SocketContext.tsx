@@ -24,8 +24,10 @@ export const SocketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     useEffect(() => {
         // Inicializa a conexão
         const socketInstance = io(SOCKET_URL, {
-            transports: ['websocket'], // Força websocket para melhor performance
             autoConnect: true,
+            reconnection: true,
+            reconnectionAttempts: 5,
+            reconnectionDelay: 1000,
         });
 
         setSocket(socketInstance);

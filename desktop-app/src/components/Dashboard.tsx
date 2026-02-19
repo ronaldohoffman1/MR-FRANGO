@@ -8,6 +8,10 @@ import logoImg from '../assets/favicon.png';
 
 const Dashboard: React.FC = () => {
     const { orders, updateOrderStatus } = useSocket();
+
+    // DEBUG BASE SOLICITADO
+    console.log('DASHBOARD ORDERS:', orders);
+
     const [activeTab, setActiveTab] = useState<'pending' | 'history' | 'customers' | 'delivery' | 'analytics' | 'menu'>('pending');
     console.log('Cardapio Image Path:', cardapioImg);
     const [isStoreOpen, setIsStoreOpen] = useState(false);
@@ -17,6 +21,12 @@ const Dashboard: React.FC = () => {
     const [currentCustomerData, setCurrentCustomerData] = useState<CustomerData | undefined>(undefined);
     const [verifiedCustomers, setVerifiedCustomers] = useState<string[]>([]); // Store verified names
     const [manualCustomers, setManualCustomers] = useState<CustomerData[]>([]); // Store manually created customers
+    const [selectedOrderForDetails, setSelectedOrderForDetails] = useState<typeof orders[0] | null>(null);
+
+    // LOG DE INSPEÇÃO DO PEDIDO (SOLICITADO)
+    if (selectedOrderForDetails) {
+        console.log('--- INSPECIONANDO PEDIDO ---', selectedOrderForDetails);
+    }
 
     const handleOpenCustomerModal = (customerName?: string, phone?: string, address?: string, cep?: string) => {
         console.log('handleOpenCustomerModal called with:', { customerName, phone, cep });
@@ -158,14 +168,37 @@ const Dashboard: React.FC = () => {
 
     const ordersToday = orders.filter(o => {
         const orderDate = new Date(o.createdAt);
-        return orderDate >= billingStartTime;
+        return orderDate >= billingStartTime && o.status !== 'cancelled';
     });
 
-    const totalBilling = ordersToday
-        .filter(o => o.status === 'completed' || o.paymentStatus === 'Pago')
+    const totalBilling = ordersToday.reduce((acc, curr) => acc + curr.total, 0);
+    const totalOrdersToday = ordersToday.length;
+
+    const totalBillingMonth = orders
+        .filter(o => o.status !== 'cancelled')
         .reduce((acc, curr) => acc + curr.total, 0);
 
-    const totalOrdersToday = ordersToday.length;
+    // Lógica de Produtos Mais Vendidos
+    const getTopProducts = () => {
+        const productStats: { [key: string]: { name: string, quantity: number, total: number } } = {};
+
+        orders.filter(o => o.status !== 'cancelled').forEach(order => {
+            order.items.forEach(item => {
+                const key = item.name + (item.obs && item.obs.includes('Tamanho') ? ` (${item.obs.replace('Tamanho: ', '')})` : '');
+                if (!productStats[key]) {
+                    productStats[key] = { name: key, quantity: 0, total: 0 };
+                }
+                productStats[key].quantity += item.quantity;
+                productStats[key].total += (item.price * item.quantity);
+            });
+        });
+
+        return Object.values(productStats)
+            .sort((a, b) => b.quantity - a.quantity)
+            .slice(0, 5);
+    };
+
+    const topProducts = getTopProducts();
 
     return (
         <div className="flex h-screen bg-dark text-white font-body overflow-hidden">
@@ -380,7 +413,21 @@ const Dashboard: React.FC = () => {
                                                         <li key={idx} className="flex justify-between items-start text-xs border-b border-gray-800/50 last:border-0 pb-1 last:pb-0">
                                                             <div className="flex items-start gap-2">
                                                                 <span className="font-bold text-white bg-gray-800 w-4 h-4 flex items-center justify-center rounded text-[10px] shrink-0 mt-0.5">{item.quantity}</span>
-                                                                <span className="text-gray-300 line-clamp-2 leading-tight">{item.name}</span>
+                                                                <div className="text-gray-300 line-clamp-2 leading-tight">
+                                                                    {item.name}
+                                                                    {item.obs && (
+                                                                        <div className="mt-1 space-y-1">
+                                                                            {item.obs.split('\n').map((line, lIdx) => (
+                                                                                <span
+                                                                                    key={lIdx}
+                                                                                    className={`block text-[10px] leading-tight ${line.includes('Molho Grátis') || line.includes('•') ? 'text-green-400 font-bold' : 'text-secondary font-medium'}`}
+                                                                                >
+                                                                                    {line}
+                                                                                </span>
+                                                                            ))}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         </li>
                                                     ))}
@@ -425,7 +472,14 @@ const Dashboard: React.FC = () => {
                                         </div>
 
                                         {/* Card Footer / Actions */}
-                                        <div className="px-4 py-3 bg-gray-900 border-t border-gray-800">
+                                        <div className="px-4 py-3 bg-gray-900 border-t border-gray-800 space-y-2">
+                                            <button
+                                                onClick={() => setSelectedOrderForDetails(order)}
+                                                className="w-full bg-gray-800 text-gray-300 font-bold py-2 rounded hover:bg-gray-700 transition-all duration-300 text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-gray-700"
+                                            >
+                                                Detalhes
+                                            </button>
+
                                             {order.status === 'pending' && (
                                                 <button
                                                     onClick={() => {
@@ -528,10 +582,10 @@ const Dashboard: React.FC = () => {
                                         </div>
                                     </div>
                                     <p className="text-6xl font-display text-white tracking-tight">
-                                        R$ {(totalBilling * 30).toFixed(2)} {/* Simulação */}
+                                        R$ {totalBillingMonth.toFixed(2)}
                                     </p>
                                     <p className="text-sm text-blue-400 mt-2 font-medium flex items-center gap-1">
-                                        <CheckCircle size={14} /> Estimativa baseada na média diária
+                                        <CheckCircle size={14} /> Somatória acumulada do mês
                                     </p>
                                 </div>
                             </div>
@@ -546,10 +600,10 @@ const Dashboard: React.FC = () => {
                                         </div>
                                     </div>
                                     <p className="text-6xl font-display text-white tracking-tight">
-                                        {ordersToday.filter(o => o.status === 'completed' || o.paymentStatus === 'Pago').length}
+                                        {totalOrdersToday}
                                     </p>
                                     <p className="text-sm text-primary mt-2 font-medium">
-                                        Pedidos concluídos ou pagos
+                                        Pedidos recebidos hoje (Turno 17h)
                                     </p>
                                 </div>
                             </div>
@@ -756,10 +810,31 @@ const Dashboard: React.FC = () => {
                                     <TrendingUp className="text-primary" size={20} /> Top 5 Produtos
                                 </h3>
                                 <div className="space-y-6">
-                                    {/* Dados zerados conforme solicitado */}
-                                    <div className="flex flex-col items-center justify-center py-12 text-gray-500">
-                                        <p>Aguardando integração com dados reais do cardápio...</p>
-                                    </div>
+                                    {topProducts.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+                                            <p>Nenhum dado de venda disponível ainda...</p>
+                                        </div>
+                                    ) : (
+                                        topProducts.map((product, idx) => (
+                                            <div key={idx} className="relative">
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="w-6 h-6 rounded-full bg-gray-800 flex items-center justify-center text-xs font-bold text-primary">
+                                                            {idx + 1}
+                                                        </span>
+                                                        <span className="text-gray-200 font-medium">{product.name}</span>
+                                                    </div>
+                                                    <span className="text-gray-400 text-xs">{product.quantity} vendidos</span>
+                                                </div>
+                                                <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                                                    <div
+                                                        className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-1000"
+                                                        style={{ width: `${(product.quantity / topProducts[0].quantity) * 100}%` }}
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
 
@@ -768,9 +843,19 @@ const Dashboard: React.FC = () => {
                                     <Award size={64} className="text-secondary opacity-50" />
                                 </div>
                                 <h3 className="text-2xl font-display text-white mb-2">Insights de Vendas</h3>
-                                <p className="text-gray-400 max-w-sm">
-                                    Dados de vendas serão exibidos aqui.
-                                </p>
+                                <div className="text-gray-400 max-w-sm space-y-4">
+                                    {topProducts.length > 0 ? (
+                                        <>
+                                            <p>O seu produto campeão de vendas atualmente é o <span className="text-primary font-bold">{topProducts[0].name}</span>.</p>
+                                            <div className="p-4 bg-primary/10 rounded-xl border border-primary/20">
+                                                <p className="text-primary font-bold text-lg">R$ {topProducts[0].total.toFixed(2)}</p>
+                                                <p className="text-[10px] uppercase tracking-widest font-bold">Gerados apenas com este item</p>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <p>Dados de vendas serão exibidos aqui conforme os pedidos forem recebidos.</p>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -799,6 +884,170 @@ const Dashboard: React.FC = () => {
                     </div>
                 )}
             </main>
+
+            {/* Modal de Detalhes do Pedido */}
+            {selectedOrderForDetails && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-card-bg w-full max-w-2xl rounded-3xl border border-gray-800 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
+                        {/* Header do Modal */}
+                        <div className="p-6 border-b border-gray-800 bg-gradient-to-r from-gray-900 to-gray-800 flex justify-between items-center">
+                            <div>
+                                <span className="font-mono text-xs text-primary bg-primary/10 px-2 py-1 rounded border border-primary/20">
+                                    Pedido #{selectedOrderForDetails.id.slice(-4)}
+                                </span>
+                                <h2 className="text-2xl font-display text-white mt-1">Detalhes do Pedido</h2>
+                            </div>
+                            <button
+                                onClick={() => setSelectedOrderForDetails(null)}
+                                className="text-gray-500 hover:text-white p-2 hover:bg-gray-800 rounded-full transition-all"
+                            >
+                                <CheckCircle size={24} className="rotate-45" />
+                            </button>
+                        </div>
+
+                        {/* Conteúdo do Modal */}
+                        <div className="p-8 space-y-8 overflow-y-auto max-h-[70vh] custom-scrollbar">
+                            {/* Seção Cliente */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                                        <User size={14} className="text-primary" /> Dados do Cliente
+                                    </p>
+                                    <p className="text-lg font-bold text-white">{selectedOrderForDetails.customerName}</p>
+                                    <p className="text-sm text-gray-400">{selectedOrderForDetails.phone}</p>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                                        <MapPin size={14} className="text-primary" /> Endereço de Entrega
+                                    </p>
+                                    <p className="text-sm text-gray-200 leading-relaxed font-medium">
+                                        {selectedOrderForDetails.address}
+                                        {selectedOrderForDetails.cep && <span className="block text-gray-500">CEP: {selectedOrderForDetails.cep}</span>}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Itens do Pedido */}
+                            <div className="space-y-4">
+                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                                    <ShoppingBag size={14} className="text-primary" /> Resumo dos Itens
+                                </p>
+                                <div className="bg-gray-900/50 rounded-2xl border border-gray-800 overflow-hidden">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-gray-800/50 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                                            <tr>
+                                                <th className="px-4 py-3">Qtd</th>
+                                                <th className="px-4 py-3">Produto / Tamanho</th>
+                                                <th className="px-4 py-3 text-right">Preço</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-800">
+                                            {selectedOrderForDetails.items.map((item, idx) => (
+                                                <tr key={idx} className="text-sm">
+                                                    <td className="px-4 py-4 font-bold text-white w-16">
+                                                        <span className="bg-gray-800 px-2 py-0.5 rounded text-xs">{item.quantity}x</span>
+                                                    </td>
+                                                    <td className="px-4 py-4">
+                                                        <div className="text-gray-200 font-medium">
+                                                            <div>{item.name}</div>
+                                                            {/* MAPEAMENTO DE OPCIONAIS - AJUSTE FINAL */}
+                                                            {(item as any).opcionais && (item as any).opcionais.length > 0 && (
+                                                                <div className="mt-1 space-y-0.5">
+                                                                    {(item as any).opcionais.map((opt: string, oIdx: number) => (
+                                                                        <div key={oIdx} className="text-[11px] text-gray-500 leading-tight">
+                                                                            • {opt}
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                            {/* Observação simples se houver e não estiver nos opcionais */}
+                                                            {item.obs && !item.obs.includes('Tamanho:') && (
+                                                                <div className="text-[10px] text-gray-400 italic mt-1">
+                                                                    Obs: {item.obs}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-4 text-right text-gray-300">
+                                                        R$ {item.price.toFixed(2)}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                        <tfoot className="bg-gray-800/30">
+                                            <tr className="border-t border-gray-800">
+                                                <td colSpan={2} className="px-4 py-2 text-right font-medium text-gray-500 uppercase text-[10px]">Subtotal</td>
+                                                <td className="px-4 py-2 text-right text-sm text-gray-300">
+                                                    R$ {(selectedOrderForDetails.subtotal || 0).toFixed(2)}
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td colSpan={2} className="px-4 py-2 text-right font-medium text-gray-500 uppercase text-[10px]">Taxa de Entrega</td>
+                                                <td className="px-4 py-2 text-right text-sm text-gray-300">
+                                                    {(() => {
+                                                        const fee = (selectedOrderForDetails as any).taxaEntrega ?? selectedOrderForDetails.deliveryFee;
+                                                        if (fee !== undefined && fee !== null) {
+                                                            return fee === 0 ? <span className="text-green-400 font-bold">Grátis</span> : `R$ ${fee.toFixed(2)}`;
+                                                        }
+                                                        return <span className="text-gray-500">Não informado</span>;
+                                                    })()}
+                                                </td>
+                                            </tr>
+                                            <tr className="border-t border-gray-700 bg-primary/5">
+                                                <td colSpan={2} className="px-4 py-4 text-right font-bold text-white uppercase text-xs">Total do Pedido</td>
+                                                <td className="px-4 py-4 text-right text-xl font-display text-primary">
+                                                    R$ {(selectedOrderForDetails.total || 0).toFixed(2)}
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* Detalhes de Pagamento */}
+                            <div className="bg-primary/5 rounded-2xl border border-primary/10 p-4 flex justify-between items-center">
+                                <div className="flex items-center gap-4">
+                                    <div className="bg-primary/20 p-3 rounded-xl">
+                                        <CreditCard size={24} className="text-primary" />
+                                    </div>
+                                    <div>
+                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Método de Pagamento</p>
+                                        <p className="text-lg font-bold text-white uppercase">{selectedOrderForDetails.paymentMethod}</p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Status</p>
+                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold mt-1 ${selectedOrderForDetails.paymentStatus === 'Pago'
+                                        ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                                        : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                        }`}>
+                                        {selectedOrderForDetails.paymentStatus === 'Pago' ? 'PAGAMENTO CONFIRMADO' : 'AGUARDANDO PAGAMENTO'}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {selectedOrderForDetails.changeFor && (
+                                <div className="bg-yellow-500/5 rounded-2xl border border-yellow-500/10 p-4">
+                                    <p className="text-[10px] font-bold text-yellow-600 uppercase tracking-widest">Observação de Troco</p>
+                                    <p className="text-sm text-yellow-200 mt-1">
+                                        O cliente solicitou troco para: <span className="font-bold">R$ {selectedOrderForDetails.changeFor}</span>
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Footer do Modal */}
+                        <div className="p-6 border-t border-gray-800 bg-gray-900/50 flex justify-end">
+                            <button
+                                onClick={() => setSelectedOrderForDetails(null)}
+                                className="bg-gray-800 hover:bg-gray-700 text-white font-bold px-8 py-3 rounded-xl transition-all"
+                            >
+                                Fechar Detalhes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Modal de Cadastro de Cliente - Movido para a raiz para evitar conflitos de sobreposição */}
             <CustomerRegistrationModal

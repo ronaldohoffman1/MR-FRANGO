@@ -2,8 +2,12 @@ export interface OrderItem {
     name: string;
     quantity: number;
     price: number;
+    unitPrice?: number;
     options?: string[];
     obs?: string;
+    selectedSauces?: any[];
+    freeSauce?: any;
+    selectedSize?: any;
 }
 
 export interface Order {
@@ -19,6 +23,8 @@ export interface Order {
     phone: string; // Adicionado para WhatsApp
     cep?: string;
     changeFor?: string;
+    deliveryFee?: number;
+    subtotal?: number;
     status: 'pending' | 'preparing' | 'delivery' | 'completed' | 'cancelled';
 }
 
