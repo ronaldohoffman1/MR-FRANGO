@@ -24,6 +24,17 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
     const [pixTimer, setPixTimer] = useState(300); // 5 minutes in seconds
     const [paymentType, setPaymentType] = useState(''); // 'delivery' or 'online'
     const [needsChange, setNeedsChange] = useState(null); // null, true, false
+    const [isStoreOpenCheck, setIsStoreOpenCheck] = useState(true);
+
+    // VERIFICA STATUS DA LOJA AO ABRIR (PARTE 3 DO PEDIDO)
+    useEffect(() => {
+        if (isOpen) {
+            fetch('https://mr-frango-production-1285.up.railway.app/api/status')
+                .then(res => res.json())
+                .then(data => setIsStoreOpenCheck(data.isOpen))
+                .catch(err => console.error("Erro ao checar status da loja:", err));
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         let interval;
@@ -55,18 +66,6 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
     }, [formData.neighborhood]);
 
     if (!isOpen) return null;
-
-    const [isStoreOpenCheck, setIsStoreOpenCheck] = useState(true);
-
-    // VERIFICA STATUS DA LOJA AO ABRIR (PARTE 3 DO PEDIDO)
-    useEffect(() => {
-        if (isOpen) {
-            fetch('https://mr-frango-production-1285.up.railway.app/api/status')
-                .then(res => res.json())
-                .then(data => setIsStoreOpenCheck(data.isOpen))
-                .catch(err => console.error("Erro ao checar status da loja:", err));
-        }
-    }, [isOpen]);
 
     const totalOrder = totalItemsPrice + deliveryFee;
     const isPickup = formData.neighborhood === 'Retirada no Balcão';
