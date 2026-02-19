@@ -26,6 +26,8 @@ export interface Order {
     deliveryFee?: number;
     subtotal?: number;
     status: 'pending' | 'preparing' | 'delivery' | 'completed' | 'cancelled';
+    taxaEntrega?: number; // Campo adicionado conforme solicitado
+    opcionais?: string[]; // Campo para compatibilidade
 }
 
 export interface Customer {

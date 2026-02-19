@@ -473,11 +473,16 @@ const Dashboard: React.FC = () => {
 
                                         {/* Card Footer / Actions */}
                                         <div className="px-4 py-3 bg-gray-900 border-t border-gray-800 space-y-2">
+                                            {/* BOTÃO DETALHES (RESTAURADO) */}
                                             <button
-                                                onClick={() => setSelectedOrderForDetails(order)}
-                                                className="w-full bg-gray-800 text-gray-300 font-bold py-2 rounded hover:bg-gray-700 transition-all duration-300 text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-gray-700"
+                                                type="button"
+                                                onClick={() => {
+                                                    console.log('Abrindo detalhes do pedido:', order.id);
+                                                    setSelectedOrderForDetails(order);
+                                                }}
+                                                className="w-full bg-gray-800 text-gray-300 font-bold py-3 rounded-lg hover:bg-gray-700 hover:text-white transition-all duration-300 text-xs uppercase tracking-wide flex items-center justify-center gap-2 border border-gray-700 shadow-sm"
                                             >
-                                                Detalhes
+                                                Ver Detalhes do Pedido
                                             </button>
 
                                             {order.status === 'pending' && (

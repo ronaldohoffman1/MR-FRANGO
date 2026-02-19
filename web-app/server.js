@@ -63,6 +63,20 @@ app.post('/api/pedidos', (req, res) => {
     if (!novoPedido.status) novoPedido.status = 'pending';
     if (!novoPedido.createdAt) novoPedido.createdAt = new Date().toISOString();
 
+    // GARANTIA DE CAMPOS DO MODELO (SOLICITADO)
+    // 1. Garante que taxaEntrega existe (fallback para deliveryFee ou 0)
+    if (novoPedido.taxaEntrega === undefined) {
+        novoPedido.taxaEntrega = novoPedido.deliveryFee || 0;
+    }
+
+    // 2. Garante que cada item tenha array de opcionais
+    if (novoPedido.items && Array.isArray(novoPedido.items)) {
+        novoPedido.items = novoPedido.items.map(item => ({
+            ...item,
+            opcionais: item.opcionais || [] // Schema exige array de strings
+        }));
+    }
+
     console.log('Novo pedido recebido via API:', novoPedido);
 
     // Emite para o Desktop App
