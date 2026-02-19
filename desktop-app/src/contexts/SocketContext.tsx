@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import io, { Socket } from 'socket.io-client';
 import { Order } from '../types';
 import { playNotification } from '../utils/sound';
+import notificationIcon from '../assets/favicon.png';
 
 interface SocketContextType {
     socket: Socket | null;
@@ -49,7 +50,7 @@ export const SocketProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             // Disparar Notificação Nativa
             new Notification('Novo Pedido Recebido!', {
                 body: `Cliente: ${newOrder.customerName} - Total: R$ ${newOrder.total.toFixed(2)}`,
-                icon: 'vite.svg' // Caminho do ícone
+                icon: notificationIcon // Caminho do ícone
             });
 
             // Tocar som de alerta

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, User, Phone, MapPin, CheckCircle, AlertCircle, Building, Hash } from 'lucide-react';
+import { X, Save, User, Phone, MapPin, Hash } from 'lucide-react';
 
 export interface CustomerData {
     id?: string;

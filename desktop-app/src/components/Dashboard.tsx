@@ -1,12 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { Bell, ShoppingBag, CheckCircle, User, DollarSign, Clock, MapPin, CreditCard, Award, TrendingUp, Bike, FileText } from 'lucide-react';
 import { playStoreToggle } from '../utils/sound';
 import CustomerRegistrationModal, { CustomerData } from './CustomerRegistrationModal';
+import cardapioImg from '../assets/cardapio.jpg';
+import logoImg from '../assets/favicon.png';
 
 const Dashboard: React.FC = () => {
     const { orders, updateOrderStatus } = useSocket();
     const [activeTab, setActiveTab] = useState<'pending' | 'history' | 'customers' | 'delivery' | 'analytics' | 'menu'>('pending');
+    console.log('Cardapio Image Path:', cardapioImg);
     const [isStoreOpen, setIsStoreOpen] = useState(false);
 
     // Customer Modal State
@@ -15,17 +18,16 @@ const Dashboard: React.FC = () => {
     const [verifiedCustomers, setVerifiedCustomers] = useState<string[]>([]); // Store verified names
     const [manualCustomers, setManualCustomers] = useState<CustomerData[]>([]); // Store manually created customers
 
-    const handleOpenCustomerModal = (customerName?: string, phone?: string, address?: string) => {
+    const handleOpenCustomerModal = (customerName?: string, phone?: string, address?: string, cep?: string) => {
+        console.log('handleOpenCustomerModal called with:', { customerName, phone, cep });
         if (customerName) {
             let parsedStreet = address || '';
             let parsedNumber = '';
             let parsedNeighborhood = '';
-
             // Tentativa de parsear endereço formato: "Rua X, 123 - Bairro Y"
             if (address && address.includes(',')) {
                 const parts = address.split(',');
                 parsedStreet = parts[0].trim();
-
                 const rest = parts.slice(1).join(',');
                 if (rest.includes('-')) {
                     const numberParts = rest.split('-');
@@ -45,7 +47,7 @@ const Dashboard: React.FC = () => {
             setCurrentCustomerData({
                 name: customerName,
                 phone: phone || '',
-                cep: '',
+                cep: cep || '',
                 neighborhood: parsedNeighborhood,
                 street: parsedStreet,
                 number: parsedNumber,
@@ -53,6 +55,7 @@ const Dashboard: React.FC = () => {
             });
         } else {
             // New empty customer
+            console.log('Resetting customer data for new entry');
             setCurrentCustomerData(undefined);
         }
         setIsCustomerModalOpen(true);
@@ -67,6 +70,7 @@ const Dashboard: React.FC = () => {
             return [...prev, data];
         });
         setIsCustomerModalOpen(false);
+        setActiveTab('customers');
     };
 
     const activeOrders = orders.filter(o => ['pending', 'preparing', 'delivery'].includes(o.status));
@@ -169,7 +173,7 @@ const Dashboard: React.FC = () => {
             <aside className="w-72 bg-card-bg border-r border-gray-800 flex flex-col shadow-2xl z-10">
                 <div className="p-8 flex flex-col items-center border-b border-gray-800 bg-gradient-to-b from-dark to-card-bg">
                     <img
-                        src="./favicon.png"
+                        src={logoImg}
                         alt="Mr. Frango Logo"
                         className="w-40 h-40 object-contain mb-4 drop-shadow-2xl hover:scale-105 transition-transform duration-300"
                     />
@@ -425,12 +429,28 @@ const Dashboard: React.FC = () => {
                                             {order.status === 'pending' && (
                                                 <button
                                                     onClick={() => {
-                                                        const message = `Olá ${order.customerName}! Seu pedido #${order.id.slice(-4)} foi confirmado e já está em produção! 🍗🔥`;
-                                                        // const phone = order.phone; // TODO: Adicionar telefone ao objeto order
-                                                        const phone = "5547999999999"; // Fallback para teste
+                                                        const nome_cliente = order.customerName;
+                                                        const numero_pedido = order.id.slice(-4);
+                                                        const itens_do_pedido = order.items.map(item => `   • ${item.quantity}x ${item.name}${item.obs ? ` (${item.obs})` : ''}`).join('\n');
+
+                                                        let status_pagamento = `   - ${order.paymentMethod}`;
+                                                        if (order.paymentStatus === 'Pago') {
+                                                            status_pagamento = `   - Pago via ${order.paymentMethod}`;
+                                                        } else {
+                                                            status_pagamento = `   - Pagar via ${order.paymentMethod} na entrega`;
+                                                        }
+
+                                                        let info_troco = "   - Não precisa de troco";
+                                                        if (order.paymentMethod === 'Dinheiro' && order.changeFor && !order.changeFor.includes('Não')) {
+                                                            info_troco = `   - Levar troco para R$ ${order.changeFor}`;
+                                                        }
+
+                                                        const message = `Olá, ${nome_cliente}! \nO seu pedido #${numero_pedido} foi confirmado e já está em produção com muito capricho!\n   - Resumo do Pedido:\n${itens_do_pedido}\n   - Pagamento:\n${status_pagamento}\n${info_troco}\n   - Endereço de Entrega:\n   - ${order.address}\n\nAssim que o entregador sair, a gente te avisa. Obrigado por escolher o Mr. Frango!`;
+
+                                                        const rawPhone = order.phone.replace(/\D/g, '');
+                                                        const phone = rawPhone.length <= 11 ? `55${rawPhone}` : rawPhone;
                                                         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
-                                                        // Aqui atualizaria o status no backend
-                                                        updateOrderStatus(order.id, 'preparing'); // Necessário implementar essa função no context para teste visual
+                                                        updateOrderStatus(order.id, 'preparing');
                                                     }}
                                                     className="w-full bg-green-600 text-white font-bold py-2 rounded hover:bg-green-500 transition-all duration-300 text-xs uppercase tracking-wide flex items-center justify-center gap-2"
                                                 >
@@ -441,8 +461,12 @@ const Dashboard: React.FC = () => {
                                             {order.status === 'preparing' && (
                                                 <button
                                                     onClick={() => {
-                                                        const message = `Olá ${order.customerName}! Boas notícias: O motoboy já saiu para entregar seu pedido! 🛵💨`;
-                                                        const phone = "5547999999999";
+                                                        const nome_cliente = order.customerName;
+                                                        const endereco_entrega = order.address;
+                                                        const message = `Olá, ${nome_cliente}! \n- Boas notícias: o nosso motoboy acabou de sair com o seu pedido! \nFique de olho, em breve ele chega aí no endereço: ${endereco_entrega}.\nPrepare a mesa e bom apetite! 🍗🛵`;
+
+                                                        const rawPhone = order.phone.replace(/\D/g, '');
+                                                        const phone = rawPhone.length <= 11 ? `55${rawPhone}` : rawPhone;
                                                         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
                                                         updateOrderStatus(order.id, 'delivery');
                                                     }}
@@ -549,7 +573,11 @@ const Dashboard: React.FC = () => {
                                 <p className="text-gray-400 mt-2 font-light">Base de clientes cadastrados</p>
                             </div>
                             <button
-                                onClick={() => handleOpenCustomerModal()}
+                                type="button"
+                                onClick={() => {
+                                    console.log('Abrindo modal de novo cliente...');
+                                    handleOpenCustomerModal();
+                                }}
                                 className="bg-primary text-white font-bold px-4 py-2 rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 text-sm"
                             >
                                 <User size={16} /> Novo Cliente
@@ -580,6 +608,7 @@ const Dashboard: React.FC = () => {
                                                         name: order.customerName,
                                                         phone: order.phone || 'N/A',
                                                         address: order.address,
+                                                        cep: order.cep || '00000-000',
                                                         totalOrders: 0,
                                                         totalSpent: 0,
                                                         lastOrderDate: order.createdAt,
@@ -602,6 +631,7 @@ const Dashboard: React.FC = () => {
                                                         name: mc.name,
                                                         phone: mc.phone,
                                                         address: `${mc.street}, ${mc.number} - ${mc.neighborhood}`,
+                                                        cep: mc.cep || '',
                                                         totalOrders: 0,
                                                         totalSpent: 0,
                                                         lastOrderDate: new Date().toISOString(),
@@ -658,9 +688,7 @@ const Dashboard: React.FC = () => {
                                                         ) : (
                                                             <button
                                                                 onClick={() => {
-                                                                    if (window.confirm(`Deseja cadastrar o cliente "${customer.name || 'Desconhecido'}"?`)) {
-                                                                        handleOpenCustomerModal(customer.name, customer.phone, customer.address);
-                                                                    }
+                                                                    handleOpenCustomerModal(customer.name, customer.phone, customer.address, customer.cep);
                                                                 }}
                                                                 className="text-gray-500 hover:text-primary transition-colors"
                                                                 title="Cadastrar Cliente"
@@ -763,25 +791,22 @@ const Dashboard: React.FC = () => {
                         <div className="bg-card-bg rounded-2xl p-4 border border-gray-800 shadow-xl flex justify-center">
                             {/* Placeholder for the user to replace with their actual image path if different */}
                             <img
-                                src="./cardapio.jpg"
+                                src={cardapioImg}
                                 alt="Cardápio Digital Mr. Frango"
                                 className="w-full h-auto rounded-xl shadow-lg border border-gray-700"
-                                onError={(e) => {
-                                    e.currentTarget.src = "https://placehold.co/800x1200/1a1a1a/FFF?text=Erro+ao+carregar+imagem";
-                                    console.error("Erro ao carregar imagem do cardápio. Verifique se cardapio.jpg está na pasta public.");
-                                }}
                             />
                         </div>
                     </div>
                 )}
-                {/* Modal de Cadastro de Cliente */}
-                <CustomerRegistrationModal
-                    isOpen={isCustomerModalOpen}
-                    onClose={() => setIsCustomerModalOpen(false)}
-                    initialData={currentCustomerData}
-                    onSave={handleSaveCustomer}
-                />
             </main>
+
+            {/* Modal de Cadastro de Cliente - Movido para a raiz para evitar conflitos de sobreposição */}
+            <CustomerRegistrationModal
+                isOpen={isCustomerModalOpen}
+                onClose={() => setIsCustomerModalOpen(false)}
+                initialData={currentCustomerData}
+                onSave={handleSaveCustomer}
+            />
         </div>
     );
 };

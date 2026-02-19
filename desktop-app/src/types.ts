@@ -3,6 +3,7 @@ export interface OrderItem {
     quantity: number;
     price: number;
     options?: string[];
+    obs?: string;
 }
 
 export interface Order {
@@ -16,6 +17,8 @@ export interface Order {
     total: number;
     createdAt: string;
     phone: string; // Adicionado para WhatsApp
+    cep?: string;
+    changeFor?: string;
     status: 'pending' | 'preparing' | 'delivery' | 'completed' | 'cancelled';
 }
 
@@ -24,6 +27,7 @@ export interface Customer {
     name: string;
     phone: string;
     address: string;
+    cep?: string;
     totalOrders: number;
     totalSpent: number;
     lastOrderDate: string;
