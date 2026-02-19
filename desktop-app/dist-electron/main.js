@@ -1,51 +1,41 @@
-import { app, BrowserWindow } from "electron";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required-ui-activation");
-const __filename$1 = fileURLToPath(import.meta.url);
-const __dirname$1 = path.dirname(__filename$1);
-process.env.DIST = path.join(__dirname$1, "../dist");
-process.env.VITE_PUBLIC = app.isPackaged ? process.env.DIST : path.join(__dirname$1, "../public");
-let win;
-const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
-function createWindow() {
-  win = new BrowserWindow({
+import { app as n, BrowserWindow as r } from "electron";
+import o from "node:path";
+import { fileURLToPath as l } from "node:url";
+n.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required-ui-activation");
+const c = l(import.meta.url), t = o.dirname(c);
+process.env.DIST = o.join(t, "../dist");
+process.env.VITE_PUBLIC = n.isPackaged ? process.env.DIST : o.join(t, "../public");
+let e;
+const d = process.env.VITE_DEV_SERVER_URL;
+function p() {
+  if (e = new r({
     width: 1200,
     height: 800,
-    icon: path.join(process.env.VITE_PUBLIC || "", "favicon.png"),
+    icon: o.join(process.env.VITE_PUBLIC || "", "favicon.png"),
     webPreferences: {
-      preload: path.join(__dirname$1, "preload.mjs"),
-      nodeIntegration: false,
-      contextIsolation: true,
-      webSecurity: true
+      preload: o.join(t, "preload.mjs"),
+      nodeIntegration: !1,
+      contextIsolation: !0,
+      webSecurity: !0
     }
-  });
-  win.webContents.on("did-finish-load", () => {
-    win == null ? void 0 : win.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
-  });
-  win.webContents.openDevTools();
-  win.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
-    console.error("Failed to load:", errorCode, errorDescription);
-    win == null ? void 0 : win.webContents.executeJavaScript(`
-            document.body.innerHTML = '<div style="color:red; padding:20px;"><h1>Failed to load app</h1><p>Error: ${errorDescription} (${errorCode})</p><p>Path: ${path.join(process.env.DIST || path.join(app.getAppPath(), "dist"), "index.html").replace(/\\/g, "\\\\")}</p></div>';
+  }), e.webContents.on("did-finish-load", () => {
+    e == null || e.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
+  }), e.webContents.openDevTools(), e.webContents.on("did-fail-load", (i, a, s) => {
+    console.error("Failed to load:", a, s), e == null || e.webContents.executeJavaScript(`
+            document.body.innerHTML = '<div style="color:red; padding:20px;"><h1>Failed to load app</h1><p>Error: ${s} (${a})</p><p>Path: ${o.join(process.env.DIST || o.join(n.getAppPath(), "dist"), "index.html").replace(/\\/g, "\\\\")}</p></div>';
         `);
-  });
-  if (VITE_DEV_SERVER_URL) {
-    win.loadURL(VITE_DEV_SERVER_URL);
-  } else {
-    const indexPath = path.join(process.env.DIST || path.join(app.getAppPath(), "dist"), "index.html");
-    win.loadFile(indexPath);
+  }), d)
+    e.loadURL(d);
+  else {
+    const i = o.join(process.env.DIST || o.join(n.getAppPath(), "dist"), "index.html");
+    e.loadFile(i);
   }
 }
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+n.on("window-all-closed", () => {
+  process.platform !== "darwin" && n.quit();
 });
-app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) {
-    createWindow();
-  }
+n.on("activate", () => {
+  r.getAllWindows().length === 0 && p();
 });
-app.setAppUserModelId("com.mrfrango.desktop");
-app.whenReady().then(createWindow);
+n.setAppUserModelId("com.mrfrango.desktop");
+n.whenReady().then(p);

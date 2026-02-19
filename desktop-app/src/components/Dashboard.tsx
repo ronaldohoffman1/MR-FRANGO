@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { Bell, ShoppingBag, CheckCircle, User, DollarSign, Clock, MapPin, CreditCard, Award, TrendingUp, Bike, FileText } from 'lucide-react';
 import { playStoreToggle } from '../utils/sound';
@@ -15,6 +15,23 @@ const Dashboard: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'pending' | 'history' | 'customers' | 'delivery' | 'analytics' | 'menu'>('pending');
     console.log('Cardapio Image Path:', cardapioImg);
     const [isStoreOpen, setIsStoreOpen] = useState(false);
+
+    // Fetch initial status
+    useEffect(() => {
+        const fetchStatus = async () => {
+            try {
+                const response = await fetch('https://mr-frango-production-1285.up.railway.app/api/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    setIsStoreOpen(data.isOpen);
+                    console.log('Status da loja sincronizado:', data.isOpen);
+                }
+            } catch (error) {
+                console.error('Erro ao buscar status da loja:', error);
+            }
+        };
+        fetchStatus();
+    }, []);
 
     // Customer Modal State
     const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);

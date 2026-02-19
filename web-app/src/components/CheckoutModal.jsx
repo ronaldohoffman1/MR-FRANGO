@@ -421,7 +421,7 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
                         </div>
                     ) : null}
 
-                    {isStoreOpenCheck && !showPixScreen && (
+                    {!showPixScreen && (
                         <>
                             <div style={styles.section}>
                                 <h3 style={styles.sectionTitle}>
@@ -817,7 +817,16 @@ const CheckoutModal = ({ isOpen, onClose, cartItems, totalItemsPrice, onClearCar
                                 </div>
                             </div>
 
-                            <button type="submit" style={styles.submitBtn}>
+                            <button
+                                type="submit"
+                                style={{
+                                    ...styles.submitBtn,
+                                    opacity: isStoreOpenCheck ? 1 : 0.5,
+                                    cursor: isStoreOpenCheck ? 'pointer' : 'not-allowed',
+                                    filter: isStoreOpenCheck ? 'none' : 'grayscale(100%)'
+                                }}
+                                disabled={!isStoreOpenCheck}
+                            >
                                 <span>{formData.paymentMethod === 'Pix' ? 'Gerar QR Code PIX' : 'Finalizar Pedido'}</span>
                                 <Send size={20} />
                             </button>
