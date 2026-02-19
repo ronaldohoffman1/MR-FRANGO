@@ -10,6 +10,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const httpServer = createServer(app);
 
+// MIDDLEWARE JSON (ESSENCIAL: DEVE VIR ANTES DAS ROTAS)
+app.use(express.json());
+
 // Configuração do Socket.io
 const io = new Server(httpServer, {
     cors: {
